@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Smart Irrigation Dashboard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+:root,[data-theme="dark"]{
+  --bg:#070c14;
+  --surface:#0c1220;
+  --surface2:#101828;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.1);
+  --text:#dde8f8;
+  --text-strong:#eef3ff;
+  --muted:#5d7499;
+  --muted2:#7e9bc0;
+  --green:#34d177;
+  --green-dim:rgba(52,209,119,0.1);
+  --green-glow:rgba(52,209,119,0.22);
+  --cyan:#38bdf8;
+  --cyan-dim:rgba(56,189,248,0.1);
+  --amber:#f0a040;
+  --amber-dim:rgba(240,160,64,0.1);
+  --red:#e84040;
+  --red-dim:rgba(232,64,64,0.1);
+  --input-bg:rgba(255,255,255,0.05);
+  --sidebar-w:252px;
+  --topbar-h:60px;
+  --r:14px;
+  --r-sm:9px;
+  --mono:'DM Mono',monospace;
+  --display:'Outfit',sans-serif;
+  --body:'DM Sans',sans-serif;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+}
+
+[data-theme="light"]{
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --surface2:#f8fafc;
+  --border:rgba(0,0,0,0.07);
+  --border2:rgba(0,0,0,0.12);
+  --text:#334155;
+  --text-strong:#0f172a;
+  --muted:#94a3b8;
+  --muted2:#64748b;
+  --green:#16a34a;
+  --green-dim:rgba(22,163,74,0.09);
+  --green-glow:rgba(22,163,74,0.18);
+  --cyan:#0284c7;
+  --cyan-dim:rgba(2,132,199,0.09);
+  --amber:#b45309;
+  --amber-dim:rgba(180,83,9,0.09);
+  --red:#dc2626;
+  --red-dim:rgba(220,38,38,0.09);
+  --input-bg:rgba(0,0,0,0.04);
+  --shadow:0 4px 24px rgba(0,0,0,0.1);
+}
+
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--body);background:var(--bg);color:var(--text);display:flex;transition:background .25s,color .25s;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:20px 14px;z-index:100;
+  transition:transform .3s cubic-bezier(.4,0,.2,1),background .25s;
+}
+[data-theme="dark"] .sidebar{background:rgba(8,13,22,0.97);}
+.sidebar.hidden{transform:translateX(calc(-1 * var(--sidebar-w)));}
+
+.brand{display:flex;align-items:center;gap:11px;padding:6px 10px;margin-bottom:28px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,#145228,#1d7a3c);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 16px var(--green-glow);flex-shrink:0;
+}
+.brand-mark svg{width:16px;height:16px;}
+.brand-text{font-family:var(--display);font-weight:600;font-size:.88rem;color:var(--text-strong);line-height:1.3;}
+.brand-sub{font-family:var(--mono);color:var(--muted);font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;}
+
+.nav-section{font-family:var(--mono);font-size:.6rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);padding:0 11px;margin:14px 0 6px;}
+
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:var(--r-sm);
+  cursor:pointer;border:none;background:transparent;color:var(--muted2);
+  font-family:var(--body);font-size:.855rem;font-weight:500;
+  width:100%;text-align:left;transition:all .18s;position:relative;margin-bottom:2px;
+}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.65;}
+.nav-item:hover{background:var(--input-bg);color:var(--text);}
+.nav-item:hover svg{opacity:.9;}
+.nav-item.active{background:var(--green-dim);color:var(--green);border:1px solid rgba(52,209,119,0.14);}
+.nav-item.active svg{opacity:1;}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:55%;background:var(--green);border-radius:0 3px 3px 0;box-shadow:0 0 6px var(--green);
+}
+
+.sidebar-footer{margin-top:auto;padding:14px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.68rem;color:var(--muted);}
+.conn-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);margin-right:6px;animation:pulse-dot 2s infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+/* ── LAYOUT ── */
+.layout{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;height:100vh;transition:margin .3s cubic-bezier(.4,0,.2,1);}
+.layout.full{margin-left:0;}
+
+/* ── TOPBAR ── */
+.topbar{
+  height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 22px;gap:12px;
+  position:sticky;top:0;z-index:50;flex-shrink:0;transition:background .25s;
+}
+[data-theme="dark"] .topbar{background:rgba(7,12,20,0.88);}
+.topbar-title{font-family:var(--display);font-weight:600;font-size:.95rem;letter-spacing:-.01em;color:var(--text-strong);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+
+.icon-btn{
+  width:32px;height:32px;border-radius:7px;border:1px solid var(--border2);
+  background:var(--input-bg);color:var(--muted2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0;
+}
+.icon-btn:hover{background:var(--border2);color:var(--text);}
+.icon-btn svg{width:14px;height:14px;}
+
+.chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-family:var(--mono);font-size:.67rem;border:1px solid;letter-spacing:.03em;}
+.chip-green{background:var(--green-dim);color:var(--green);border-color:rgba(52,209,119,0.18);}
+.chip-amber{background:var(--amber-dim);color:var(--amber);border-color:rgba(240,160,64,0.2);}
+.chip-red{background:var(--red-dim);color:var(--red);border-color:rgba(232,64,64,0.2);}
+
+.last-sync{font-family:var(--mono);font-size:.67rem;color:var(--muted);}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px;transition:border-color .18s;}
+.card:hover{border-color:var(--border2);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.card-title{font-family:var(--display);font-weight:600;font-size:.9rem;letter-spacing:-.01em;color:var(--text-strong);}
+.card-meta{font-family:var(--mono);font-size:.62rem;color:var(--muted);}
+
+/* ── STAT CARDS ── */
+.status-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:50%;opacity:.07;transform:translate(20px,-20px);}
+.stat-card[data-accent="green"]::before{background:var(--green);}
+.stat-card[data-accent="cyan"]::before{background:var(--cyan);}
+.stat-card[data-accent="amber"]::before{background:var(--amber);}
+.stat-card[data-accent="red"]::before{background:var(--red);}
+.stat-label{font-family:var(--mono);font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.stat-value{font-family:var(--display);font-weight:600;font-size:1.55rem;letter-spacing:-.03em;line-height:1;margin-bottom:5px;color:var(--text-strong);}
+.stat-sub{font-family:var(--mono);font-size:.64rem;color:var(--muted);}
+
+/* ── GRIDS ── */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.dash-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;}
+.dash-grid-full{margin-bottom:16px;}
+
+/* ── SENSOR GRID ── */
+.sensor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.sensor-cell{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;}
+.sensor-name{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.sensor-val{font-family:var(--display);font-weight:600;font-size:1.05rem;color:var(--text-strong);}
+
+/* ── DECISION BADGE ── */
+.decision-banner{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px 20px;margin-bottom:16px;
+}
+.decision-left{display:flex;flex-direction:column;gap:4px;}
+.decision-label{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.decision-val{font-family:var(--display);font-weight:700;font-size:1.2rem;}
+.decision-val.irrigate{color:var(--green);}
+.decision-val.skip{color:var(--muted2);}
+.decision-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+
+/* ── CHART CONTAINERS ── */
+.chart-wrap{position:relative;height:200px;}
+.chart-wrap-lg{position:relative;height:260px;}
+
+/* ── FORMS ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-family:var(--mono);font-size:.64rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+.form-input{
+  background:var(--input-bg);border:1px solid var(--border2);border-radius:8px;
+  padding:9px 12px;font-family:var(--mono);font-size:.82rem;color:var(--text);
+  transition:border-color .18s;outline:none;width:100%;
+}
+.form-input:focus{border-color:var(--green);}
+select.form-input option{background:var(--surface2);}
+.form-hint{font-family:var(--mono);font-size:.6rem;color:var(--muted);}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:9px 18px;border-radius:8px;border:none;cursor:pointer;
+  font-family:var(--body);font-size:.855rem;font-weight:500;
+  transition:all .18s;
+}
+.btn-primary{background:var(--green);color:#0a1a0f;}
+.btn-primary:hover{opacity:.88;}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border2);}
+.btn-outline:hover{background:var(--input-bg);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(232,64,64,0.2);}
+.btn-danger:hover{background:rgba(232,64,64,0.2);}
+.btn-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,160,64,0.2);}
+.btn-amber:hover{background:rgba(240,160,64,0.2);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ── PUMP CONTROL ── */
+.pump-card{text-align:center;}
+.pump-status{
+  width:100px;height:100px;border-radius:50%;
+  background:var(--surface2);border:3px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 16px;font-family:var(--mono);font-size:.75rem;
+  color:var(--muted);letter-spacing:.05em;text-transform:uppercase;
+  transition:all .3s;
+}
+.pump-status.active{border-color:var(--green);color:var(--green);box-shadow:0 0 24px var(--green-glow);}
+
+.slider-wrap{display:flex;flex-direction:column;gap:8px;margin:16px 0;}
+.slider-row{display:flex;align-items:center;gap:12px;}
+input[type=range]{flex:1;accent-color:var(--green);}
+.slider-val{font-family:var(--mono);font-size:.8rem;color:var(--text-strong);min-width:52px;text-align:right;}
+.btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+/* ── COMMAND LOG ── */
+.cmd-log{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;min-height:120px;max-height:200px;overflow-y:auto;font-family:var(--mono);font-size:.75rem;}
+.log-line{display:flex;gap:10px;margin-bottom:6px;}
+.log-ts{color:var(--muted);}
+.log-ok{color:var(--green);}
+.log-err{color:var(--red);}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.73rem;}
+thead th{text-align:left;padding:8px 12px;color:var(--muted);border-bottom:1px solid var(--border);letter-spacing:.05em;text-transform:uppercase;font-size:.62rem;}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text);}
+tbody tr:hover td{background:var(--input-bg);}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.65rem;}
+.badge-green{background:var(--green-dim);color:var(--green);}
+.badge-muted{background:var(--input-bg);color:var(--muted);}
+.badge-amber{background:var(--amber-dim);color:var(--amber);}
+
+/* ── HERO ── */
+.hero{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;margin-bottom:20px;position:relative;overflow:hidden;}
+.hero::after{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,var(--green-glow),transparent 70%);pointer-events:none;}
+.hero h2{font-family:var(--display);font-weight:700;font-size:1.4rem;line-height:1.25;margin-bottom:8px;color:var(--text-strong);}
+.hero p{color:var(--muted2);font-size:.85rem;line-height:1.7;max-width:500px;}
+
+/* ── LOADING ── */
+.loading-overlay{display:flex;align-items:center;justify-content:center;gap:10px;padding:40px;color:var(--muted);font-family:var(--mono);font-size:.8rem;}
+.spinner{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── TOAST ── */
+#toastContainer{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--surface2);border:1px solid var(--border2);border-radius:10px;
+  padding:12px 18px;font-family:var(--mono);font-size:.78rem;color:var(--text);
+  box-shadow:var(--shadow);animation:slide-in .2s ease;min-width:220px;
+}
+.toast.ok{border-left:3px solid var(--green);}
+.toast.err{border-left:3px solid var(--red);}
+@keyframes slide-in{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
+
+/* ── SECTION HEADER ── */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.section-title{font-family:var(--display);font-weight:600;font-size:.95rem;color:var(--text-strong);}
+.section-meta{font-family:var(--mono);font-size:.65rem;color:var(--muted);}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .status-row{grid-template-columns:repeat(2,1fr);}
+  .dash-grid{grid-template-columns:1fr;}
+  .dash-grid-3{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .sensor-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#34d177" stroke-width="2.2">
+        <path d="M12 2C6.5 2 4 7 4 12c0 4.4 3.6 8 8 8s8-3.6 8-8c0-2.5-.8-5-3-7"/>
+        <path d="M12 6v6l4 2"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-text">Smart Irrigation</div>
+      <div class="brand-sub">ESP32 · PLOT_1</div>
+    </div>
+  </div>
+
+  <div class="nav-section">Monitor</div>
+  <button class="nav-item active" onclick="switchPage('dashboard',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" onclick="switchPage('analytics',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Analytics
+  </button>
+
+  <div class="nav-section">System</div>
+  <button class="nav-item" onclick="switchPage('config',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+    Configuration
+  </button>
+  <button class="nav-item" onclick="switchPage('commands',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    Commands
+  </button>
+
+  <div class="sidebar-footer">
+    <span class="conn-dot"></span>ESP32_001 · AUTO
+  </div>
+</aside>
+
+<!-- ════════════════════════════════════════
+     LAYOUT
+════════════════════════════════════════ -->
+<div class="layout" id="layout">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="icon-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <span class="topbar-title" id="pageTitle">Dashboard</span>
+    <div class="topbar-right">
+      <span class="chip chip-green" id="modeChip">● AUTO</span>
+      <span class="last-sync" id="lastSync">—</span>
+      <button class="icon-btn" onclick="loadData()" title="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15A9 9 0 1 1 5.64 5.64L1 10"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="page active" id="dashboard">
+
+      <div class="hero">
+        <h2 id="heroDecision">Loading data…</h2>
+        <p id="heroSub">Waiting for sensor data from ESP32.</p>
+      </div>
+
+      <!-- Top Stats -->
+      <div class="status-row" id="statCards">
+        <div class="stat-card" data-accent="amber">
+          <div class="stat-label">Temperature</div>
+          <div class="stat-value" id="statTemp">—</div>
+          <div class="stat-sub">°C</div>
+        </div>
+        <div class="stat-card" data-accent="cyan">
+          <div class="stat-label">Humidity</div>
+          <div class="stat-value" id="statHum">—</div>
+          <div class="stat-sub">%</div>
+        </div>
+        <div class="stat-card" data-accent="green">
+          <div class="stat-label">Soil Moisture</div>
+          <div class="stat-value" id="statSoil">—</div>
+          <div class="stat-sub">%</div>
+        </div>
+        <div class="stat-card" data-accent="cyan">
+          <div class="stat-label">Pressure</div>
+          <div class="stat-value" id="statPress">—</div>
+          <div class="stat-sub">hPa</div>
+        </div>
+      </div>
+
+      <!-- Decision Banner -->
+      <div class="decision-banner">
+        <div class="decision-left">
+          <div class="decision-label">Last Decision</div>
+          <div class="decision-val" id="lastDecision">—</div>
+        </div>
+        <div class="decision-right">
+          <div class="decision-label">Trigger</div>
+          <div style="font-family:var(--mono);font-size:.8rem;color:var(--text);" id="lastTrigger">—</div>
+          <div class="decision-label" style="margin-top:6px;">Duration</div>
+          <div style="font-family:var(--mono);font-size:.8rem;color:var(--text);" id="lastDuration">—</div>
+        </div>
+      </div>
+
+      <!-- Sensor Details + Solid State -->
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Sensor Readings</span>
+            <span class="card-meta" id="lastTimestamp">—</span>
+          </div>
+          <div class="sensor-grid" id="sensorGrid">
+            <div class="sensor-cell"><div class="sensor-name">Rainfall</div><div class="sensor-val" id="sRain">—</div></div>
+            <div class="sensor-cell"><div class="sensor-name">ET0</div><div class="sensor-val" id="sEt0">—</div></div>
+            <div class="sensor-cell"><div class="sensor-name">ETc</div><div class="sensor-val" id="sEtc">—</div></div>
+            <div class="sensor-cell"><div class="sensor-name">Net Loss</div><div class="sensor-val" id="sLoss">—</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Water Balance</span>
+            <span class="card-meta">Solid State Tracker</span>
+          </div>
+          <div class="sensor-grid" style="grid-template-columns:repeat(3,1fr);">
+            <div class="sensor-cell"><div class="sensor-name">Previous</div><div class="sensor-val" id="sSolidPrev">—</div></div>
+            <div class="sensor-cell"><div class="sensor-name">Before Irrig</div><div class="sensor-val" id="sSolidBefore">—</div></div>
+            <div class="sensor-cell"><div class="sensor-name">After Irrig</div><div class="sensor-val" id="sSolidAfter">—</div></div>
+          </div>
+          <div style="margin-top:12px;font-family:var(--mono);font-size:.68rem;color:var(--muted);">
+            Volume: <span id="sVol">—</span> L &nbsp;|&nbsp; Applied: <span id="sMM">—</span> mm
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Temperature & Humidity</span></div>
+          <div class="chart-wrap"><canvas id="tempChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Soil Moisture</span></div>
+          <div class="chart-wrap"><canvas id="soilChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Pump Log Table -->
+      <div class="card dash-grid-full">
+        <div class="card-header">
+          <span class="card-title">Recent Pump Events</span>
+          <span class="card-meta">Last 20</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Trigger</th><th>Runtime</th><th>Volume</th><th>mm Applied</th><th>Solid State After</th></tr></thead>
+            <tbody id="pumpLogTable"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No pump events yet</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ANALYTICS ════ -->
+    <div class="page" id="analytics">
+      <div class="section-head">
+        <div class="section-title">Analytics</div>
+        <div class="section-meta">Last 100 records</div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">ET0 vs ETc</span></div>
+          <div class="chart-wrap-lg"><canvas id="etChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Water Balance</span></div>
+          <div class="chart-wrap-lg"><canvas id="waterBalanceChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Solid State (mm)</span></div>
+          <div class="chart-wrap-lg"><canvas id="solidChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Irrigation Applied (mm)</span></div>
+          <div class="chart-wrap-lg"><canvas id="irrigChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Log Table</span>
+          <span class="card-meta">Newest first</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Timestamp</th><th>Temp °C</th><th>Hum %</th><th>Soil %</th><th>ET0</th><th>ETc</th><th>Net Loss</th><th>Solid After</th><th>Decision</th><th>Irrig mm</th></tr></thead>
+            <tbody id="analyticsTable"><tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px;">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ CONFIG ════ -->
+    <div class="page" id="config">
+      <div class="section-head">
+        <div class="section-title">Configuration</div>
+        <div class="section-meta">Writes directly to Config sheet A2:B13</div>
+      </div>
+
+      <div class="dash-grid">
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">System Mode</span></div>
+          <div class="form-grid" style="grid-template-columns:1fr;">
+            <div class="form-group">
+              <label class="form-label">System Mode</label>
+              <select class="form-input" id="cfgSystemMode">
+                <option value="AUTO">AUTO — threshold-based irrigation</option>
+                <option value="MANUAL">MANUAL — controlled from Commands</option>
+              </select>
+              <span class="form-hint">AUTO lets the script decide; MANUAL requires you to trigger pump from Commands page.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Crop & ET</span></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Crop Type</label>
+              <input class="form-input" id="cfgCropType" type="text" placeholder="e.g. Tomato"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Crop Stage</label>
+              <input class="form-input" id="cfgCropStage" type="text" placeholder="e.g. Vegetative"/>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Kc Value (crop coefficient)</label>
+              <input class="form-input" id="cfgKc" type="number" step="0.01" placeholder="1.15"/>
+              <span class="form-hint">ETc = ET0 × Kc</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Irrigation Thresholds</span></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Soil Threshold (%)</label>
+              <input class="form-input" id="cfgSoilThresh" type="number" step="1"/>
+              <span class="form-hint">Irrigate if soil moisture below this</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Net Loss Threshold (mm)</label>
+              <input class="form-input" id="cfgNetLoss" type="number" step="0.1"/>
+              <span class="form-hint">Irrigate if solid state deficit exceeds this</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max Irrigation (sec)</label>
+              <input class="form-input" id="cfgMaxSec" type="number" step="1"/>
+              <span class="form-hint">Safety cap on pump runtime</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Solid State Floor (mm)</label>
+              <input class="form-input" id="cfgFloor" type="number" step="1"/>
+              <span class="form-hint">Min allowed balance (prevents runaway)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Hardware Parameters</span></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Flow Rate (L/min)</label>
+              <input class="form-input" id="cfgFlowRate" type="number" step="0.1"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Plot Area (m²)</label>
+              <input class="form-input" id="cfgPlotArea" type="number" step="0.1"/>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Manual Pump Duration (sec)</label>
+              <input class="form-input" id="cfgManualSec" type="number" step="1"/>
+              <span class="form-hint">Duration used when START PUMP is triggered from Commands</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:4px;">
+        <button class="btn btn-primary" id="saveConfigBtn" onclick="saveConfig()">Save Configuration</button>
+        <button class="btn btn-outline" onclick="loadData()">Reload from Sheet</button>
+      </div>
+    </div>
+
+    <!-- ════ COMMANDS ════ -->
+    <div class="page" id="commands">
+      <div class="section-head">
+        <div class="section-title">Commands</div>
+        <div class="section-meta">Changes take effect on next ESP32 cycle (~1 min)</div>
+      </div>
+
+      <div class="dash-grid-3">
+
+        <!-- MODE CONTROL -->
+        <div class="card" style="text-align:center;">
+          <div class="card-header"><span class="card-title">Mode Control</span></div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+            <button class="btn btn-primary" onclick="sendCommand('SET_AUTO_MODE')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Set AUTO Mode
+            </button>
+            <button class="btn btn-amber" onclick="sendCommand('SET_MANUAL_MODE')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41"/></svg>
+              Set MANUAL Mode
+            </button>
+          </div>
+          <div style="margin-top:14px;font-family:var(--mono);font-size:.68rem;color:var(--muted);">
+            Current: <span id="cmdModeDisplay" style="color:var(--green);">—</span>
+          </div>
+        </div>
+
+        <!-- MANUAL PUMP -->
+        <div class="card pump-card">
+          <div class="card-header"><span class="card-title">Manual Pump</span></div>
+          <div class="pump-status" id="pumpStatusDot">IDLE</div>
+
+          <div class="slider-wrap">
+            <div class="form-label">Duration</div>
+            <div class="slider-row">
+              <input type="range" id="pumpSlider" min="5" max="600" step="5" value="30" oninput="updateSlider()">
+              <span class="slider-val" id="sliderVal">30 sec</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="startPump()">▶ Start Pump</button>
+            <button class="btn btn-danger" onclick="stopPump()">■ Stop / Auto</button>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:.68rem;color:var(--muted);">
+            Manual status: <span id="manualStatusDisplay" style="color:var(--amber);">—</span>
+          </div>
+        </div>
+
+        <!-- COMMAND LOG -->
+        <div class="card">
+          <div class="card-header"><span class="card-title">Command Log</span></div>
+          <div class="cmd-log" id="commandLog">
+            <div style="color:var(--muted);font-size:.72rem;">No commands yet.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /layout -->
+
+<div id="toastContainer"></div>
+
+<!-- ════════════════════════════════════════
+     SCRIPT
+     Uses google.script.run — NOT fetch()
+════════════════════════════════════════ -->
+<script>
+// ── STATE ──────────────────────────────
+let globalLogs    = [];
+let globalConfig  = {};
+let globalPumpLog = [];
+const charts      = {};
+
+// ── LOAD DATA ──────────────────────────
+// Uses google.script.run to call getWebAppData()
+// on the server. This is the correct way to call
+// server-side functions from a GAS web app.
+function loadData() {
+  document.getElementById('lastSync').textContent = 'Syncing…';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      globalConfig  = result.config  || {};
+      globalLogs    = result.logs    || [];
+      globalPumpLog = result.pumpLogs || [];
+
+      updateDashboard();
+      updateAnalytics();
+      updateConfigUI();
+      updateCommandsUI();
+      updateModeChip();
+
+      const now = new Date();
+      document.getElementById('lastSync').textContent =
+        'Synced ' + String(now.getHours()).padStart(2,'0') + ':' +
+        String(now.getMinutes()).padStart(2,'0') + ':' +
+        String(now.getSeconds()).padStart(2,'0');
+    })
+    .withFailureHandler(function(err) {
+      showToast('❌ Load failed: ' + err.message, 'err');
+      document.getElementById('lastSync').textContent = 'Error';
+    })
+    .getWebAppData();
+}
+
+// ── DASHBOARD ──────────────────────────
+function updateDashboard() {
+  if (!globalLogs || globalLogs.length === 0) return;
+
+  const r = globalLogs[globalLogs.length - 1]; // newest row (0-indexed)
+
+  // Hero
+  const decision = r[19] || '—';
+  const isIrr = decision === 'IRRIGATE';
+  document.getElementById('heroDecision').textContent =
+    isIrr ? '💧 Irrigation triggered' : '✅ No irrigation needed';
+  document.getElementById('heroSub').textContent =
+    'Last record: ' + (r[1] || '—') + ' · Trigger: ' + (r[18] || 'NONE');
+
+  // Stats
+  document.getElementById('statTemp').textContent  = fmt(r[5], 1);
+  document.getElementById('statHum').textContent   = fmt(r[6], 1);
+  document.getElementById('statSoil').textContent  = fmt(r[10], 0);
+  document.getElementById('statPress').textContent = fmt(r[8], 1);
+
+  // Decision banner
+  const dv = document.getElementById('lastDecision');
+  dv.textContent = decision;
+  dv.className   = 'decision-val ' + (isIrr ? 'irrigate' : 'skip');
+  document.getElementById('lastTrigger').textContent  = r[18] || 'NONE';
+  document.getElementById('lastDuration').textContent = r[20] ? r[20] + ' sec' : '—';
+
+  // Sensor grid
+  document.getElementById('sRain').textContent  = fmt(r[11],2) + ' mm';
+  document.getElementById('sEt0').textContent   = fmt(r[12],4) + ' mm';
+  document.getElementById('sEtc').textContent   = fmt(r[13],4) + ' mm';
+  document.getElementById('sLoss').textContent  = fmt(r[14],4) + ' mm';
+
+  // Solid state
+  document.getElementById('sSolidPrev').textContent   = fmt(r[15],4) + ' mm';
+  document.getElementById('sSolidBefore').textContent = fmt(r[16],4) + ' mm';
+  document.getElementById('sSolidAfter').textContent  = fmt(r[17],4) + ' mm';
+  document.getElementById('sVol').textContent         = fmt(r[21],4);
+  document.getElementById('sMM').textContent          = fmt(r[22],4);
+
+  document.getElementById('lastTimestamp').textContent = r[1] || '—';
+
+  // Charts
+  const slice = globalLogs.slice(-50);
+  const labels = slice.map((_,i) => i+1);
+  makeChart('tempChart','line',labels,[
+    {label:'Temp °C',  data:slice.map(x=>num(x[5])),  borderColor:'#f0a040',tension:.3,fill:false},
+    {label:'Hum %',    data:slice.map(x=>num(x[6])),  borderColor:'#38bdf8',tension:.3,fill:false}
+  ]);
+  makeChart('soilChart','line',labels,[
+    {label:'Soil %', data:slice.map(x=>num(x[10])), borderColor:'#34d177', fill:true, backgroundColor:'rgba(52,209,119,.1)', tension:.3}
+  ]);
+
+  // Pump log table
+  const tbody = document.getElementById('pumpLogTable');
+  if (!globalPumpLog || globalPumpLog.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No pump events yet</td></tr>';
+  } else {
+    tbody.innerHTML = [...globalPumpLog].reverse().map(p => `
+      <tr>
+        <td>${p[1]}</td>
+        <td><span class="badge badge-amber">${p[2]||'—'}</span></td>
+        <td>${p[5]||'—'} s</td>
+        <td>${fmt(p[6],2)} L</td>
+        <td>${fmt(p[7],2)} mm</td>
+        <td>${fmt(p[8],4)} mm</td>
+      </tr>`).join('');
+  }
+}
+
+// ── ANALYTICS ──────────────────────────
+function updateAnalytics() {
+  if (!globalLogs || globalLogs.length === 0) return;
+
+  const labels = globalLogs.map((_,i) => i+1);
+  makeChart('etChart','line',labels,[
+    {label:'ET0 (mm)', data:globalLogs.map(r=>num(r[12])), borderColor:'#38bdf8', tension:.3, fill:false},
+    {label:'ETc (mm)', data:globalLogs.map(r=>num(r[13])), borderColor:'#34d177', tension:.3, fill:false}
+  ]);
+  makeChart('waterBalanceChart','bar',labels,[
+    {label:'Rainfall (mm)',  data:globalLogs.map(r=>num(r[11])), backgroundColor:'rgba(138,180,248,.8)'},
+    {label:'Net Loss (mm)',  data:globalLogs.map(r=>num(r[14])), backgroundColor:'rgba(232,64,64,.8)'}
+  ]);
+  makeChart('solidChart','line',labels,[
+    {label:'Solid State After (mm)', data:globalLogs.map(r=>num(r[17])), borderColor:'#38bdf8', fill:true, backgroundColor:'rgba(56,189,248,.1)', tension:.3}
+  ]);
+  makeChart('irrigChart','bar',labels,[
+    {label:'Irrigation Applied (mm)', data:globalLogs.map(r=>num(r[22])), backgroundColor:'rgba(52,209,119,.8)'}
+  ]);
+
+  // Table
+  const tbody = document.getElementById('analyticsTable');
+  const rows  = [...globalLogs].reverse().slice(0,50);
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r[1]}</td>
+      <td>${fmt(r[5],1)}</td>
+      <td>${fmt(r[6],1)}</td>
+      <td>${fmt(r[10],0)}</td>
+      <td>${fmt(r[12],4)}</td>
+      <td>${fmt(r[13],4)}</td>
+      <td>${fmt(r[14],4)}</td>
+      <td>${fmt(r[17],4)}</td>
+      <td><span class="badge ${r[19]==='IRRIGATE'?'badge-green':'badge-muted'}">${r[19]||'—'}</span></td>
+      <td>${fmt(r[22],4)}</td>
+    </tr>`).join('');
+}
+
+// ── CONFIG UI ──────────────────────────
+function updateConfigUI() {
+  const c = globalConfig;
+  setValue('cfgSystemMode', c.system_mode   || 'AUTO');
+  setValue('cfgCropType',   c.Crop_Type     || c.crop_type  || '');
+  setValue('cfgCropStage',  c.Crop_Stage    || c.crop_stage || '');
+  setValue('cfgKc',         c.kc_value      || 1.15);
+  setValue('cfgSoilThresh', c.soil_threshold      || 45);
+  setValue('cfgNetLoss',    c.net_loss_threshold  || 3);
+  setValue('cfgMaxSec',     c.max_irrigation_sec  || 300);
+  setValue('cfgFloor',      c.solid_state_floor   || -20);
+  setValue('cfgFlowRate',   c.flow_rate_lpm       || 1.5);
+  setValue('cfgPlotArea',   c.plot_area_m2        || 1);
+  setValue('cfgManualSec',  c.manual_pump_secs    || 30);
+  setValue('pumpSlider',    c.manual_pump_secs    || 30);
+  updateSlider();
+}
+
+// ── COMMANDS UI ────────────────────────
+function updateCommandsUI() {
+  const mode   = globalConfig.system_mode   || '—';
+  const status = globalConfig.manual_status || '—';
+  document.getElementById('cmdModeDisplay').textContent    = mode;
+  document.getElementById('manualStatusDisplay').textContent = status;
+  const dot = document.getElementById('pumpStatusDot');
+  if (status === 'ON') {
+    dot.textContent = 'ACTIVE';
+    dot.classList.add('active');
+  } else {
+    dot.textContent = 'IDLE';
+    dot.classList.remove('active');
+  }
+}
+
+// ── MODE CHIP ──────────────────────────
+function updateModeChip() {
+  const mode  = (globalConfig.system_mode || 'AUTO').toUpperCase();
+  const chip  = document.getElementById('modeChip');
+  chip.className = mode === 'MANUAL' ? 'chip chip-amber' : 'chip chip-green';
+  chip.textContent = '● ' + mode;
+}
+
+// ── SAVE CONFIG ────────────────────────
+// Uses google.script.run to call updateConfigValues()
+function saveConfig() {
+  const btn = document.getElementById('saveConfigBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  const updates = [
+    { key:'system_mode',        value: document.getElementById('cfgSystemMode').value },
+    { key:'Crop_Type',          value: document.getElementById('cfgCropType').value },
+    { key:'Crop_Stage',         value: document.getElementById('cfgCropStage').value },
+    { key:'kc_value',           value: parseFloat(document.getElementById('cfgKc').value)          || 1.15 },
+    { key:'soil_threshold',     value: parseFloat(document.getElementById('cfgSoilThresh').value)   || 45 },
+    { key:'net_loss_threshold', value: parseFloat(document.getElementById('cfgNetLoss').value)      || 3 },
+    { key:'max_irrigation_sec', value: parseInt(document.getElementById('cfgMaxSec').value)         || 300 },
+    { key:'solid_state_floor',  value: parseFloat(document.getElementById('cfgFloor').value)        || -20 },
+    { key:'flow_rate_lpm',      value: parseFloat(document.getElementById('cfgFlowRate').value)     || 1.5 },
+    { key:'plot_area_m2',       value: parseFloat(document.getElementById('cfgPlotArea').value)     || 1 },
+    { key:'manual_pump_secs',   value: parseInt(document.getElementById('cfgManualSec').value)      || 30 }
+  ];
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      btn.disabled = false;
+      btn.textContent = 'Save Configuration';
+      if (result.status === 'success') {
+        showToast('✅ Config saved to sheet', 'ok');
+        loadData();
+      } else {
+        showToast('❌ ' + (result.message || 'Save failed'), 'err');
+      }
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      btn.textContent = 'Save Configuration';
+      showToast('❌ ' + err.message, 'err');
+    })
+    .updateConfigValues(updates);
+}
+
+// ── SEND COMMAND ───────────────────────
+// Uses google.script.run to call runCommand()
+function sendCommand(cmd, extra) {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      const ok = result.status === 'ok';
+      logCmd(cmd, ok ? 'OK' : result.message);
+      showToast((ok ? '✅ ' : '❌ ') + (result.message || cmd), ok ? 'ok' : 'err');
+      if (ok) setTimeout(loadData, 600);
+    })
+    .withFailureHandler(function(err) {
+      logCmd(cmd, 'ERROR: ' + err.message);
+      showToast('❌ ' + err.message, 'err');
+    })
+    .runCommand(cmd, extra || {});
+}
+
+function startPump() {
+  const secs = parseInt(document.getElementById('pumpSlider').value) || 30;
+  sendCommand('START_PUMP', { manual_pump_secs: secs });
+}
+
+function stopPump() {
+  sendCommand('STOP_PUMP');
+}
+
+// ── CHART HELPER ───────────────────────
+function makeChart(id, type, labels, datasets) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  if (charts[id]) charts[id].destroy();
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  charts[id] = new Chart(canvas, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: isDark ? '#7e9bc0' : '#64748b', font: { family: 'DM Mono', size: 11 } } } },
+      scales: {
+        y: { grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }, ticks: { color: isDark ? '#7e9bc0' : '#64748b' } },
+        x: { grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }, ticks: { color: isDark ? '#7e9bc0' : '#64748b', maxTicksLimit: 10 } }
+      }
+    }
+  });
+}
+
+// ── UI HELPERS ─────────────────────────
+function fmt(v, dec) {
+  const n = parseFloat(v);
+  return isNaN(n) ? '—' : n.toFixed(dec);
+}
+function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function setValue(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
+
+function updateSlider() {
+  const v = document.getElementById('pumpSlider').value;
+  document.getElementById('sliderVal').textContent = v + ' sec';
+}
+
+function logCmd(cmd, status) {
+  const log  = document.getElementById('commandLog');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  const t = new Date().toLocaleTimeString();
+  line.innerHTML = `<span class="log-ts">[${t}]</span><span class="${status==='OK'?'log-ok':'log-err'}">${cmd} — ${status}</span>`;
+  log.insertBefore(line, log.firstChild);
+  if (log.children.length > 12) log.removeChild(log.lastChild);
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'ok');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function switchPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const titles = { dashboard:'Dashboard', analytics:'Analytics', config:'Configuration', commands:'Commands' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('hidden');
+  document.getElementById('layout').classList.toggle('full');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  html.setAttribute('data-theme', html.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  // Redraw charts for theme change
+  updateDashboard();
+  updateAnalytics();
+}
+
+// ── INIT ───────────────────────────────
+window.addEventListener('load', function() {
+  loadData();
+  setInterval(loadData, 60000); // auto-refresh every 60s
+});
+</script>
+
+</body>
+</html>
